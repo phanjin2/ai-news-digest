@@ -1,6 +1,6 @@
 # ai-news-digest
 
-AI 회사 소식 넷(Claude Code 릴리스, Codex 릴리스, Anthropic 뉴스, OpenAI 뉴스)을 모아, 소식마다 한국어 헤드라인, 한 줄 핵심, 왜 중요한가를 붙여 주는 Claude Code 플러그인입니다. 릴리스의 항목 수는 스크립트가 세고, Claude는 분류와 해설만 합니다. 결과는 끝나기 직전에 도는 검사(Stop 훅)가 가져온 원본과 대조합니다.
+Claude Code 릴리스, Codex 릴리스, Anthropic 뉴스, OpenAI 뉴스를 한 번에 모아 소식마다 한국어 헤드라인, 한 줄 핵심, 왜 중요한가를 붙여 주는 Claude Code 플러그인입니다. 릴리스의 항목 수는 스크립트가 세고, Claude는 분류와 해설만 합니다. 결과는 끝나기 직전에 도는 검사(Stop 훅)가 가져온 원본과 대조합니다.
 
 ## 요구사항
 
