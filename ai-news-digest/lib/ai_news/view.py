@@ -39,6 +39,10 @@ def render_view(fetched):
             out += [f"## 소스: {name} — 실패", "", f"실패: {res.get('error')}", "", "이 소스는 결과에 넣지 않는다.", ""]
             continue
         out += [f"## 소스: {name} ({len(items)}건)", ""]
+        if res.get("had_record") and res.get("new_total") and res["new_total"] > len(items):
+            out += [f"새 글 {res['new_total']}개 중 오래된 것부터 {len(items)}개. 남은 것은 다음 실행에서 처리한다.", ""]
+        elif res.get("had_record") and items:
+            out += [f"새 글 {res['new_total']}개 중 오래된 것부터 {len(items)}개.", ""]
         if not items:
             out += ["새 소식 없음", ""]
         for it in items:

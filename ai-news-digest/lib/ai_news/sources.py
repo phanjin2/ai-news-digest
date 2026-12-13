@@ -278,20 +278,56 @@ def newest(candidates, limit):
     return candidates[:limit]
 
 
-def fetch_source(name, limit, get=None, select=newest):
-    """소스 하나를 받아 SourceResult로. 실패해도 예외를 내지 않는다."""
+def oldest_new(candidates, seen, limit):
+    """기록에 없는 것만, 게시 날짜가 오래된 것부터 limit개. (고른 것, 새 글 전체 수)"""
+    seen = set(seen)
+    fresh = [c for c in candidates if c["id"] not in seen]
+    # 목록은 최신 먼저이므로 뒤집으면 같은 날짜 안에서도 오래된 것이 앞에 온다.
+    ordered = sorted(reversed(fresh), key=lambda c: c["date"] or "")
+    return ordered[:limit], len(fresh)
+
+
+def fetch_source(name, limit, get=None, seen=None):
+    """소스 하나를 받아 SourceResult로. 실패해도 예외를 내지 않는다.
+
+    seen이 None이면 최근 limit개(recent, 또는 기록 없는 첫 range=new).
+    seen이 있으면 기록에 없는 것 중 오래된 것부터 limit개(range=new)이고 new_total에 새 글 전체 수를 적는다.
+    """
     get = get or http.get
     try:
         candidates, all_ids = list_candidates(name, limit, get)
-        chosen = select(candidates, limit)
+        new_total = None
+        if seen is None:
+            chosen = newest(candidates, limit)
+        else:
+            chosen, new_total = oldest_new(candidates, seen, limit)
         for it in chosen:
             if name == "anthropic-news":
                 enrich_anthropic(it, get)
             it.pop("_cache", None)
-        return {"ok": True, "error": None, "items": chosen, "all_ids": all_ids}
+        return {"ok": True, "error": None, "items": chosen, "all_ids": all_ids, "new_total": new_total}
     except http.RateLimited as e:
         return {"ok": False, "error": str(e), "items": [], "all_ids": []}
     except http.FetchError as e:
         return {"ok": False, "error": f"가져오기 실패: {e}", "items": [], "all_ids": []}
     except (ValueError, KeyError, TypeError, ET.ParseError) as e:
         return {"ok": False, "error": f"원문 구조를 읽지 못함 ({type(e).__name__})", "items": [], "all_ids": []}
+
+
+PROBE_PER_PAGE = 10
+
+
+def probe_ids(name, get=None):
+    """--probe용: 목록의 ID만 가볍게 받는다. GitHub는 작은 첫 쪽 하나, Anthropic은 글 화면을 열지 않는다."""
+    get = get or http.get
+    if name in GITHUB_REPOS:
+        data = json.loads(get(github_releases_url(name, 1, PROBE_PER_PAGE)).decode("utf-8"))
+        return [i["id"] for i in parse_github_releases(data, name)]
+    if name == "anthropic-news":
+        entries = parse_anthropic_list(get(ANTHROPIC_NEWS_URL).decode("utf-8", "replace"))
+        if not entries:
+            raise ValueError("뉴스 목록에서 글 링크를 찾지 못함")
+        return [e["link"] for e in entries]
+    if name == "openai-news":
+        return [i["id"] for i in parse_openai_rss(get(OPENAI_RSS_URL))]
+    raise ValueError(f"모르는 소스: {name}")

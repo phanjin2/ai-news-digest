@@ -37,7 +37,7 @@ allowed-tools: Bash(ai-news-fetch *), Bash(ai-news-check *), Read(//tmp/ai-news-
 
 2. **읽기.** `/tmp/ai-news-digest/${CLAUDE_SESSION_ID}/fetched_view.md`를 Read로 **끝까지** 읽는다. 길면 offset을 옮겨 가며 나눠 읽는다. 마지막 소스 구획까지 읽기 전에는 쓰지 않는다. `fetched.json`은 열지 않는다. 필요한 값(가져온 시각, 옵션)은 보기 파일 맨 위에 있다.
 
-3. **쓰기.** `/tmp/ai-news-digest/${CLAUDE_SESSION_ID}/result.json`에 아래 모양으로 쓴다. 보기 파일의 **모든** 항목을 빠짐없이, 한 번씩 넣는다. 실패한 소스는 넣지 않는다.
+3. **쓰기.** `/tmp/ai-news-digest/${CLAUDE_SESSION_ID}/result.json`에 아래 모양으로 쓴다. 보기 파일의 **모든** 항목을 빠짐없이, 한 번씩 넣는다. 실패한 소스는 넣지 않는다. 새 소식이 하나도 없으면 `"items": []`로 쓴다(쓰지 않으면 검사에 걸린다).
 
    ```json
    {"generated_at": "<보기 파일의 가져온 시각>", "items": [ <항목>, <항목>, ... ]}

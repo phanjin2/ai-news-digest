@@ -6,10 +6,12 @@ import sys
 from datetime import datetime, timezone
 
 from . import sources as sources_mod
+from . import state
 from .args import ArgError, parse_args
 from .view import render_view
 
-USAGE = "사용법: ai-news-fetch --session <세션ID> --data-dir <데이터폴더> [이름=값 ...]"
+USAGE = ("사용법: ai-news-fetch --session <세션ID> --data-dir <데이터폴더> [이름=값 ...]\n"
+         "       ai-news-fetch --probe --data-dir <데이터폴더> [sources=...]")
 
 
 def tmp_root():
@@ -51,12 +53,49 @@ def split_cli(argv):
     return opts, rest
 
 
-def main(argv, fetcher=None):
+def probe(data_dir, opts, prober):
+    """AI 없이 목록만 받아 본 ID 기록과 대조한다. 기록도 임시 폴더도 건드리지 않는다."""
+    new, failed, no_record = {}, [], []
+    for name in opts.sources:
+        try:
+            ids = prober(name)
+        except Exception as e:  # noqa: BLE001 — 한 소스 실패가 나머지를 막지 않게
+            failed.append(name)
+            print(f"{name}: 실패 ({_probe_error(e)})")
+            continue
+        seen = state.load_seen(data_dir, name)
+        if seen is None:
+            no_record.append(name)
+            new[name] = 0
+            print(f"{name}: 기록 없음(첫 실행 전), 목록 {len(ids)}개")
+            continue
+        known = set(seen)
+        new[name] = sum(1 for i in ids if i not in known)
+        print(f"{name}: 새 글 {new[name]}개")
+    total = sum(new.values())
+    print(f"합계: 새 글 {total}개")
+    print(json.dumps({"new": new, "total": total, "failed": failed, "no_record": no_record}, ensure_ascii=False))
+    return 0
+
+
+def _probe_error(e):
+    from . import http
+    if isinstance(e, http.RateLimited):
+        return str(e)
+    if isinstance(e, http.FetchError):
+        return f"가져오기 실패: {e}"
+    return f"원문 구조를 읽지 못함 ({type(e).__name__})"
+
+
+def main(argv, fetcher=None, prober=None):
     fetcher = fetcher or sources_mod.fetch_source
     try:
         cli, rest = split_cli(argv)
         if not cli["data_dir"]:
             raise ArgError("--data-dir가 없다")
+        if cli["probe"]:
+            return probe(os.path.abspath(os.path.expanduser(cli["data_dir"])), parse_args(rest),
+                         prober or sources_mod.probe_ids)
         if not cli["session"]:
             raise ArgError("--session이 없다")
         if not re.fullmatch(r"[A-Za-z0-9._-]+", cli["session"]) or cli["session"] in (".", ".."):
@@ -66,7 +105,14 @@ def main(argv, fetcher=None):
         print(f"인자 오류: {e}\n{USAGE}", file=sys.stderr)
         return 2
 
-    results = {name: fetcher(name, opts.limit) for name in opts.sources}
+    data_dir = os.path.abspath(os.path.expanduser(cli["data_dir"]))
+    results = {}
+    for name in opts.sources:
+        seen = state.load_seen(data_dir, name) if opts.range == "new" else None
+        res = fetcher(name, opts.limit) if seen is None else fetcher(name, opts.limit, seen=seen)
+        res["had_record"] = seen is not None
+        res.setdefault("new_total", None)
+        results[name] = res
     fetched = {"generated_at": now_iso(), "session": cli["session"], "options": opts.to_dict(),
                "sources": results}
 
@@ -79,12 +125,17 @@ def main(argv, fetcher=None):
     with open(os.path.join(d, "fetched_view.md"), "w", encoding="utf-8") as f:
         f.write(render_view(fetched))
     write_json(os.path.join(d, "pending.json"), {
-        "session": cli["session"], "data_dir": os.path.abspath(os.path.expanduser(cli["data_dir"])),
+        "session": cli["session"], "data_dir": data_dir,
         "options": opts.to_dict(), "created_at": fetched["generated_at"]})
 
     print("가져오기 끝")
     for name, res in results.items():
-        print(f"- {name}: {len(res['items'])}건" if res["ok"] else f"- {name}: 실패 ({res['error']})")
+        if not res["ok"]:
+            print(f"- {name}: 실패 ({res['error']})")
+        elif res["had_record"]:
+            print(f"- {name}: 새 글 {res['new_total']}개 중 {len(res['items'])}건")
+        else:
+            print(f"- {name}: {len(res['items'])}건")
     print(f"원본: {os.path.join(d, 'fetched.json')}")
     print(f"보기 파일: {os.path.join(d, 'fetched_view.md')}")
     print(f"결과 초안을 쓸 곳: {os.path.join(d, 'result.json')}")

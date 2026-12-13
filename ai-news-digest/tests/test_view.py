@@ -40,6 +40,14 @@ class ViewTest(unittest.TestCase):
         self.assertIn("- 옵션: sources=claude-code,codex range=recent depth=detail categories=new,fixed "
                       "output=file limit=2 out_dir=/x/reports", v)
 
+    def test_view_shows_new_total(self):
+        f = fetched_with([])
+        f["sources"]["claude-code"].update({"had_record": True, "new_total": 7})
+        item = {"source": "claude-code", "id": "v1", "title": "v1", "link": "https://x/v1",
+                "date": "2026-12-01", "body": "- Added a", "body_kind": "release_notes", "counts": ZERO}
+        f["sources"]["claude-code"]["items"] = [item]
+        self.assertIn("새 글 7개 중 오래된 것부터 1개", render_view(f))
+
     def test_view_failed_source(self):
         v = render_view(fetched_with([], ok=False, error="GitHub API 한도에 걸려 건너뜀"))
         self.assertIn("실패", v)

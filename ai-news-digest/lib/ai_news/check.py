@@ -16,6 +16,7 @@ import shutil
 import sys
 from datetime import datetime, timezone
 
+from . import state
 from .fetch import session_dir
 
 CATEGORIES = ("new", "changed", "fixed", "deprecating", "other")
@@ -158,7 +159,23 @@ def finalize(sdir, pending, now):
         shutil.copyfile(os.path.join(sdir, "result.json"), res + ".tmp")
         os.replace(res + ".tmp", res)
         placed.append((res, fet))
+    update_seen(sdir, pending)
     return placed
+
+
+def update_seen(sdir, pending):
+    """확정한 결과의 id를 본 ID 기록에 더한다. 기록이 없던 소스는 그때 목록 전체를 기준선으로 남긴다."""
+    fetched = _load(os.path.join(sdir, "fetched.json"), "원본")
+    result = _load(os.path.join(sdir, "result.json"), "결과")
+    data_dir = pending["data_dir"]
+    for name, res in (fetched.get("sources") or {}).items():
+        if not res.get("ok"):
+            continue
+        ids = [i["id"] for i in result.get("items", []) if i.get("source") == name]
+        existing = state.load_seen(data_dir, name)
+        merged = state.merge_ids(ids, existing, res.get("all_ids") or [])
+        if existing is None or merged != existing:
+            state.save_seen(data_dir, name, merged)
 
 
 def _hook():
