@@ -32,6 +32,20 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(ai_news.CATEGORIES, ("new", "changed", "fixed", "deprecating", "other"))
         self.assertEqual(ai_news.SOURCES, ("claude-code", "codex", "anthropic-news", "openai-news"))
 
+    def test_license_mit(self):
+        self.assertEqual(load_manifest()["license"], "MIT")
+        with open(os.path.join(_path.PLUGIN_ROOT, "LICENSE"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertTrue(text.startswith("MIT License"))
+        self.assertIn(load_manifest()["author"]["name"], text)
+
+    def test_readme_mentions_args(self):
+        with open(os.path.join(_path.PLUGIN_ROOT, "README.md"), encoding="utf-8") as f:
+            text = f.read()
+        for word in ("sources", "range", "depth", "categories", "output", "limit", "out_dir",
+                     "python3", "WSL", "Linux", "--probe", "ai-news-digest@hanjinny-news"):
+            self.assertIn(word, text, word)
+
 
 if __name__ == "__main__":
     unittest.main()
