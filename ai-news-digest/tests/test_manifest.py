@@ -46,6 +46,18 @@ class ManifestTest(unittest.TestCase):
                      "python3", "WSL", "Linux", "--probe", "ai-news-digest@hanjinny-news"):
             self.assertIn(word, text, word)
 
+    def test_marketplace(self):
+        path = os.path.join(_path.PLUGIN_ROOT, "..", ".claude-plugin", "marketplace.json")
+        with open(path, encoding="utf-8") as f:
+            mk = json.load(f)
+        self.assertEqual(mk["name"], "hanjinny-news")
+        self.assertTrue(mk["owner"]["name"].strip())
+        self.assertEqual(len(mk["plugins"]), 1)
+        self.assertEqual(mk["plugins"][0]["name"], "ai-news-digest")
+        self.assertEqual(mk["plugins"][0]["source"], "./ai-news-digest")
+        if "version" in mk["plugins"][0]:
+            self.assertEqual(mk["plugins"][0]["version"], load_manifest()["version"])
+
 
 if __name__ == "__main__":
     unittest.main()

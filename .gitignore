@@ -1,0 +1,20 @@
+# 내 계정의 값이 들어가는 기록
+PROGRESS.md
+
+# 실습 1에서 만드는 것. 공개 저장소에 올리지 않는다
+claude-code-릴리스-요약.md
+실패-시험.md
+notes/
+.claude/settings.json
+.claude/settings.local.json
+
+# 비밀은 이 폴더에 두지 않지만, 실수로 생겨도 올라가지 않게 한다
+*.env
+secrets.env
+*.pem
+*.key
+
+# 실행하면 생기는 것
+__pycache__/
+*.pyc
+.venv/

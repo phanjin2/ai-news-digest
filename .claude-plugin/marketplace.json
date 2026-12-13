@@ -1,0 +1,16 @@
+{
+  "name": "hanjinny-news",
+  "owner": {
+    "name": "hanjinny"
+  },
+  "metadata": {
+    "description": "AI 소식 리포트 플러그인 ai-news-digest를 담은 개인 마켓플레이스"
+  },
+  "plugins": [
+    {
+      "name": "ai-news-digest",
+      "source": "./ai-news-digest",
+      "description": "Claude Code·Codex 릴리스와 Anthropic·OpenAI 뉴스를 모아 소식마다 한국어 헤드라인, 한 줄 핵심, 왜 중요한가를 붙이는 리포트"
+    }
+  ]
+}
