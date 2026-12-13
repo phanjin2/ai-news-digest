@@ -16,9 +16,22 @@ def _numbered(body):
     return [f"L{n:0{width}d} | {text}" for n, text in enumerate(lines, 1)]
 
 
+OPTION_ORDER = ("sources", "range", "depth", "categories", "output", "limit", "out_dir")
+
+
+def _options_line(opts):
+    parts = []
+    for k in OPTION_ORDER:
+        if k in opts:
+            v = opts[k]
+            parts.append(f"{k}={','.join(v) if isinstance(v, list) else v}")
+    return " ".join(parts)
+
+
 def render_view(fetched):
     out = ["# 가져온 소식 (보기 파일)", "", NOTICE, "",
            f"- 가져온 시각: {fetched.get('generated_at', '')}",
+           f"- 옵션: {_options_line(fetched.get('options') or {})}",
            "- 항목마다 id, title, link, date, counts는 결과 파일에 원본 그대로 옮긴다.", ""]
     for name, res in fetched.get("sources", {}).items():
         items = res.get("items", [])

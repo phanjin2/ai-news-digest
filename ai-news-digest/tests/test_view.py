@@ -32,6 +32,14 @@ class ViewTest(unittest.TestCase):
         self.assertIn("https://x/v1", v)
         self.assertIn("2026-12-01", v)
 
+    def test_view_shows_options(self):
+        f = fetched_with([])
+        f["options"] = {"sources": ["claude-code", "codex"], "range": "recent", "depth": "detail",
+                        "categories": ["new", "fixed"], "output": "file", "limit": 2, "out_dir": "/x/reports"}
+        v = render_view(f)
+        self.assertIn("- 옵션: sources=claude-code,codex range=recent depth=detail categories=new,fixed "
+                      "output=file limit=2 out_dir=/x/reports", v)
+
     def test_view_failed_source(self):
         v = render_view(fetched_with([], ok=False, error="GitHub API 한도에 걸려 건너뜀"))
         self.assertIn("실패", v)

@@ -47,6 +47,13 @@ class SkillTest(unittest.TestCase):
                        "변경 내용이 적혀 있지 않은 패치", "/tmp/ai-news-digest/${CLAUDE_SESSION_ID}/result.json"):
             self.assertIn(phrase, body, phrase)
 
+    def test_skill_does_not_send_claude_to_fetched_json(self):
+        # fetched.json을 열게 하면 Read 대신 python3 같은 Bash를 써서 승인 창이 뜬다(2-4 실제 확인)
+        _, body = read_skill()
+        self.assertNotIn("fetched.json의", body)
+        self.assertNotIn("fetched.json에서", body)
+        self.assertIn("옵션", body)
+
     def test_all_seven_args_and_defaults_documented(self):
         _, body = read_skill()
         for name in ("sources", "range", "depth", "categories", "output", "limit", "out_dir"):
