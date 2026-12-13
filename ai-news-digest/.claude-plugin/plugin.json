@@ -1,6 +1,6 @@
 {
   "name": "ai-news-digest",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Claude Code·Codex 릴리스와 Anthropic·OpenAI 뉴스를 모아 소식마다 한국어 헤드라인, 한 줄 핵심, 왜 중요한가를 붙이는 리포트",
   "author": {
     "name": "hanjinny"

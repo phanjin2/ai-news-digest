@@ -16,7 +16,7 @@ class ManifestTest(unittest.TestCase):
     def test_plugin_json_fields(self):
         m = load_manifest()
         self.assertEqual(m["name"], "ai-news-digest")
-        self.assertEqual(m["version"], "0.1.0")
+        self.assertEqual(m["version"], "0.1.1")
         self.assertIsInstance(m["description"], str)
         self.assertTrue(m["description"].strip())
         self.assertIsInstance(m["author"]["name"], str)
